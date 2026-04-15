@@ -1,0 +1,468 @@
+<!DOCTYPE html>
+<html lang="fr">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Mon Portfolio - Journal de Bord</title>
+    <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.0/css/all.min.css">
+    <script src="https://cdnjs.cloudflare.com/ajax/libs/html2pdf.js/0.10.1/html2pdf.bundle.min.js"></script>
+    
+    <style>
+        /* --- VARIABLES --- */
+        :root {
+            --bg-color: #f4f7f6;
+            --card-bg: #ffffff;
+            --text-color: #333333;
+            --text-secondary: #666666;
+            --primary-color: #3498db;
+            --accent-color: #2980b9;
+            --border-color: #e0e0e0;
+            --shadow: 0 4px 6px rgba(0,0,0,0.1);
+            --modal-bg: rgba(0,0,0,0.8);
+            --max-width: 900px;
+        }
+
+        body.dark-mode {
+            --bg-color: #1a1a1a;
+            --card-bg: #2d2d2d;
+            --text-color: #f0f0f0;
+            --text-secondary: #b0b0b0;
+            --primary-color: #5dade2;
+            --accent-color: #3498db;
+            --border-color: #444444;
+            --shadow: 0 4px 6px rgba(0,0,0,0.3);
+        }
+
+        /* --- BASE --- */
+        * { box-sizing: border-box; margin: 0; padding: 0; font-family: 'Segoe UI', sans-serif; transition: background-color 0.3s, color 0.3s; }
+        body { background-color: var(--bg-color); color: var(--text-color); padding: 20px; display: flex; flex-direction: column; align-items: center; }
+
+        /* --- UI ELEMENTS --- */
+        header, .controls-wrapper { width: 100%; max-width: var(--max-width); background: var(--card-bg); padding: 15px 25px; border-radius: 12px; box-shadow: var(--shadow); margin-bottom: 20px; }
+        header { display: flex; justify-content: space-between; align-items: center; }
+        h1 { font-size: 1.4rem; color: var(--primary-color); display: flex; align-items: center; gap: 10px; }
+        
+        .controls-top { display: flex; gap: 10px; margin-bottom: 15px; }
+        .controls-bottom { display: flex; justify-content: space-between; flex-wrap: wrap; gap: 10px; }
+        
+        input[type="text"], select, textarea, input[type="date"] {
+            padding: 10px; border-radius: 6px; border: 1px solid var(--border-color);
+            background: var(--bg-color); color: var(--text-color); outline: none; width: 100%;
+        }
+
+        button {
+            padding: 8px 12px; border: none; border-radius: 6px; cursor: pointer;
+            background-color: var(--primary-color); color: white; display: flex; align-items: center; gap: 6px; font-weight: 500;
+        }
+        button:hover { background-color: var(--accent-color); transform: translateY(-1px); }
+        button.secondary { background-color: transparent; border: 1px solid var(--primary-color); color: var(--primary-color); }
+        button.secondary:hover { background-color: var(--primary-color); color: white; }
+        button.danger { background-color: #e74c3c; }
+        button.warning { background-color: #f39c12; }
+
+        /* --- UPLOAD STYLE --- */
+        .image-upload-container {
+            border: 2px dashed var(--border-color); border-radius: 8px; padding: 20px; text-align: center;
+            cursor: pointer; transition: all 0.3s; background: var(--bg-color); margin-bottom: 10px;
+        }
+        .image-upload-container:hover { border-color: var(--primary-color); background: rgba(52, 152, 219, 0.05); }
+        .image-upload-icon { font-size: 2rem; color: var(--text-secondary); margin-bottom: 10px; }
+        
+        .preview-gallery { display: flex; gap: 10px; flex-wrap: wrap; margin-top: 10px; }
+        .preview-item { position: relative; width: 80px; height: 80px; border-radius: 6px; overflow: hidden; border: 1px solid var(--border-color); }
+        .preview-item img { width: 100%; height: 100%; object-fit: cover; }
+        .preview-remove {
+            position: absolute; top: 2px; right: 2px; background: rgba(0,0,0,0.7); color: white;
+            width: 20px; height: 20px; border-radius: 50%; display: flex; align-items: center; justify-content: center;
+            font-size: 12px; cursor: pointer;
+        }
+        .preview-remove:hover { background: red; }
+
+        /* --- CARROUSEL --- */
+        .carousel-container { position: relative; width: 100%; height: 350px; background: #000; border-radius: 8px; overflow: hidden; margin-bottom: 15px; display: flex; align-items: center; justify-content: center; }
+        .carousel-img { max-width: 100%; max-height: 100%; object-fit: contain; }
+        .carousel-btn {
+            position: absolute; top: 50%; transform: translateY(-50%);
+            background: rgba(0,0,0,0.5); color: white; border: none; width: 40px; height: 40px;
+            border-radius: 50%; display: flex; align-items: center; justify-content: center;
+            cursor: pointer; transition: 0.2s; opacity: 0;
+        }
+        .carousel-container:hover .carousel-btn { opacity: 1; }
+        .carousel-counter { position: absolute; bottom: 10px; right: 10px; background: rgba(0,0,0,0.6); color: white; padding: 2px 8px; border-radius: 4px; font-size: 0.8rem; }
+
+        /* --- GRID --- */
+        .projects-grid { width: 100%; max-width: var(--max-width); display: grid; gap: 20px; grid-template-columns: repeat(auto-fill, minmax(280px, 1fr)); }
+        .projects-grid.list-view { grid-template-columns: 1fr; }
+        .project-card { background: var(--card-bg); border-radius: 10px; box-shadow: var(--shadow); overflow: hidden; cursor: pointer; display: flex; flex-direction: column; }
+        .project-card:hover { transform: translateY(-3px); box-shadow: 0 8px 12px rgba(0,0,0,0.15); }
+        .card-img { width: 100%; height: 140px; object-fit: cover; background: var(--bg-color); border-bottom: 1px solid var(--border-color); }
+        .card-content { padding: 15px; display: flex; flex-direction: column; gap: 8px; flex: 1; }
+        .card-tags { display: flex; flex-wrap: wrap; gap: 5px; margin-top: auto; }
+        .card-tag { font-size: 0.7rem; padding: 2px 8px; border: 1px solid var(--border-color); border-radius: 4px; color: var(--text-secondary); }
+
+        /* --- STATS & TAGS --- */
+        .stats-bar, .tags-filter { width: 100%; max-width: var(--max-width); margin-bottom: 15px; }
+        .stats-bar { display: flex; gap: 15px; }
+        .stat-item { background: var(--card-bg); padding: 10px; border-radius: 8px; flex: 1; display: flex; justify-content: space-between; align-items: center; box-shadow: var(--shadow); }
+        .tags-filter { display: flex; flex-wrap: wrap; gap: 8px; }
+        .tag-chip { padding: 4px 10px; border-radius: 15px; background: var(--card-bg); border: 1px solid var(--border-color); cursor: pointer; font-size: 0.8rem; }
+        .tag-chip.active { background: var(--primary-color); color: white; border-color: var(--primary-color); }
+
+        /* --- MODALS --- */
+        .modal { display: none; position: fixed; top: 0; left: 0; width: 100%; height: 100%; background-color: var(--modal-bg); z-index: 1000; justify-content: center; align-items: center; padding: 20px; }
+        .modal-content { background-color: var(--card-bg); border-radius: 12px; width: 100%; max-width: 700px; max-height: 90vh; overflow-y: auto; display: flex; flex-direction: column; }
+        .modal-body { padding: 25px; }
+        .modal-footer { padding: 15px 25px; border-top: 1px solid var(--border-color); display: flex; justify-content: flex-end; gap: 10px; background: var(--bg-color); }
+
+        /* --- PDF EXPORT STYLES --- */
+        .pdf-export-mode { background: white !important; color: black !important; padding: 20px !important; }
+        .pdf-export-mode .carousel-container { display: none !important; } /* Cacher le carrousel en mode PDF */
+        .pdf-export-mode .view-title { color: #2980b9 !important; }
+        .pdf-export-mode .view-desc { color: #000 !important; }
+        /* Style de la galerie temporaire pour le PDF */
+        .pdf-gallery-grid { display: grid; grid-template-columns: 1fr 1fr; gap: 10px; margin-bottom: 20px; }
+        .pdf-gallery-grid img { width: 100%; border-radius: 4px; border: 1px solid #ddd; }
+    </style>
+</head>
+<body>
+
+    <header>
+        <h1><i class="fas fa-book-journal-whills"></i> Portfolio Étudiant</h1>
+        <div style="display: flex; gap: 10px;">
+            <button id="themeToggle" class="secondary"><i class="fas fa-moon"></i></button>
+            <button onclick="openAddModal()"><i class="fas fa-plus"></i> Ajouter</button>
+        </div>
+    </header>
+
+    <div class="stats-bar" id="statsBar"></div>
+
+    <div class="controls-wrapper">
+        <div class="controls-top">
+            <input type="text" id="searchInput" placeholder="Rechercher...">
+        </div>
+        <div class="controls-bottom">
+            <div style="display: flex; gap: 10px;">
+                <select id="sortSelect" style="width: auto;">
+                    <option value="dateDesc">Plus récent</option>
+                    <option value="dateAsc">Plus ancien</option>
+                    <option value="alphaAsc">A-Z</option>
+                </select>
+                <button class="secondary" id="viewToggle"><i class="fas fa-list"></i></button>
+            </div>
+            <div style="display: flex; gap: 10px;">
+                <button class="secondary" onclick="exportData()"><i class="fas fa-download"></i> Backup</button>
+                <button class="secondary" onclick="document.getElementById('fileInput').click()"><i class="fas fa-upload"></i> Restore</button>
+                <input type="file" id="fileInput" accept=".json" style="display: none;" onchange="importData(this)">
+            </div>
+        </div>
+    </div>
+
+    <div class="tags-filter" id="filterTags"></div>
+    <div id="projectsContainer" class="projects-grid"></div>
+
+    <div id="addModal" class="modal">
+        <div class="modal-content">
+            <div class="modal-body">
+                <h2 style="margin-bottom: 20px;" id="modalTitle">Projet</h2>
+                <form id="projectForm" onsubmit="return false;">
+                    <div style="margin-bottom: 15px;">
+                        <label>Titre</label>
+                        <input type="text" id="pTitle" required>
+                    </div>
+                    <div style="display: flex; gap: 15px; margin-bottom: 15px;">
+                        <div style="flex: 1;"><label>Date</label><input type="date" id="pDate" required></div>
+                        <div style="flex: 1;"><label>Tags</label><input type="text" id="pTags" placeholder="HTML, CSS..."></div>
+                    </div>
+                    
+                    <div style="margin-bottom: 15px;">
+                        <label>Galerie d'images</label>
+                        <div class="image-upload-container" onclick="document.getElementById('pImagesInput').click()">
+                            <i class="fas fa-cloud-upload-alt image-upload-icon"></i>
+                            <div class="image-upload-text">Cliquez pour ajouter des images</div>
+                        </div>
+                        <input type="file" id="pImagesInput" accept="image/*" multiple style="display: none;" onchange="handleImageSelect(this)">
+                        <div class="preview-gallery" id="imagePreviewArea"></div>
+                    </div>
+
+                    <div style="margin-bottom: 15px;">
+                        <label>Description Courte</label>
+                        <input type="text" id="pDescShort" maxlength="150">
+                    </div>
+                    <div>
+                        <label>Description Complète</label>
+                        <textarea id="pDescLong" rows="6"></textarea>
+                    </div>
+                </form>
+            </div>
+            <div class="modal-footer">
+                <button class="secondary" onclick="closeAddModal()">Annuler</button>
+                <button onclick="submitProject()" id="saveBtn">Enregistrer</button>
+            </div>
+        </div>
+    </div>
+
+    <div id="viewModal" class="modal">
+        <div class="modal-content">
+            <div class="modal-body" id="viewContent"></div>
+            <div class="modal-footer">
+                <div style="margin-right: auto; display: flex; gap: 10px;">
+                    <button class="danger" id="btnDelete"><i class="fas fa-trash"></i></button>
+                    <button class="warning" id="btnEdit"><i class="fas fa-edit"></i> Modifier</button>
+                </div>
+                <button class="secondary" onclick="generatePDF()"><i class="fas fa-file-pdf"></i> PDF</button>
+                <button class="secondary" onclick="document.getElementById('viewModal').style.display='none'">Fermer</button>
+            </div>
+        </div>
+    </div>
+
+<script>
+    // --- STATE ---
+    let projects = JSON.parse(localStorage.getItem('studentPortfolio')) || [];
+    let currentEditingId = null;
+    let currentViewId = null;
+    let tempImages = [];
+    let currentSlideIndex = 0;
+
+    const container = document.getElementById('projectsContainer');
+    const previewArea = document.getElementById('imagePreviewArea');
+
+    if(localStorage.getItem('theme') === 'dark') document.body.classList.add('dark-mode');
+    renderProjects();
+    renderStats();
+
+    // --- IMAGES ---
+    function handleImageSelect(input) {
+        const files = Array.from(input.files);
+        if(files.length === 0) return;
+        if(files.some(f => f.size > 2000000)) alert("Images volumineuses (>2Mo) !");
+
+        let processed = 0;
+        files.forEach(file => {
+            const reader = new FileReader();
+            reader.onload = (e) => {
+                tempImages.push(e.target.result);
+                processed++;
+                if(processed === files.length) {
+                    renderImagePreviews();
+                    input.value = '';
+                }
+            };
+            reader.readAsDataURL(file);
+        });
+    }
+
+    function renderImagePreviews() {
+        previewArea.innerHTML = '';
+        tempImages.forEach((imgSrc, index) => {
+            const div = document.createElement('div');
+            div.className = 'preview-item';
+            div.innerHTML = `<img src="${imgSrc}"><div class="preview-remove" onclick="removeImage(${index})"><i class="fas fa-times"></i></div>`;
+            previewArea.appendChild(div);
+        });
+    }
+
+    function removeImage(index) {
+        tempImages.splice(index, 1);
+        renderImagePreviews();
+    }
+
+    // --- CRUD ---
+    function openAddModal() {
+        currentEditingId = null;
+        tempImages = [];
+        document.getElementById('projectForm').reset();
+        renderImagePreviews();
+        document.getElementById('modalTitle').innerText = "Nouveau Projet";
+        document.getElementById('addModal').style.display = 'flex';
+    }
+
+    function openEditModal() {
+        const p = projects.find(x => x.id === currentViewId);
+        if(!p) return;
+        currentEditingId = p.id;
+        tempImages = p.images ? [...p.images] : (p.image ? [p.image] : []);
+        document.getElementById('pTitle').value = p.title;
+        document.getElementById('pDate').value = p.date;
+        document.getElementById('pTags').value = p.tags.join(', ');
+        document.getElementById('pDescShort').value = p.descShort;
+        document.getElementById('pDescLong').value = p.descLong;
+        renderImagePreviews();
+        document.getElementById('viewModal').style.display = 'none';
+        document.getElementById('modalTitle').innerText = "Modifier le Projet";
+        document.getElementById('addModal').style.display = 'flex';
+    }
+
+    function closeAddModal() { document.getElementById('addModal').style.display = 'none'; }
+
+    function submitProject() {
+        const title = document.getElementById('pTitle').value;
+        const date = document.getElementById('pDate').value;
+        if(!title || !date) return alert("Titre et Date requis");
+
+        const newProject = {
+            id: currentEditingId ? currentEditingId : Date.now(),
+            title: title,
+            date: date,
+            tags: document.getElementById('pTags').value.split(',').map(t=>t.trim()).filter(t=>t),
+            descShort: document.getElementById('pDescShort').value,
+            descLong: document.getElementById('pDescLong').value,
+            images: tempImages
+        };
+
+        if(currentEditingId) {
+            projects[projects.findIndex(p => p.id === currentEditingId)] = newProject;
+        } else {
+            projects.push(newProject);
+        }
+        saveData();
+        closeAddModal();
+        if(currentEditingId) openProject(currentEditingId);
+    }
+
+    function deleteProject() {
+        if(confirm("Supprimer ce projet ?")) {
+            projects = projects.filter(p => p.id !== currentViewId);
+            saveData();
+            document.getElementById('viewModal').style.display = 'none';
+        }
+    }
+
+    function saveData() {
+        try {
+            localStorage.setItem('studentPortfolio', JSON.stringify(projects));
+            renderProjects();
+            renderStats();
+        } catch (e) { alert("Stockage plein."); }
+    }
+
+    // --- CAROUSEL ---
+    function openProject(id) {
+        currentViewId = id;
+        const p = projects.find(x => x.id === id);
+        if(!p) return;
+        const displayImages = p.images && p.images.length > 0 ? p.images : (p.image ? [p.image] : []);
+        currentSlideIndex = 0;
+
+        let carouselHtml = '';
+        if(displayImages.length > 0) {
+            const navBtns = displayImages.length > 1 ? `
+                <button class="carousel-btn prev-btn" onclick="moveSlide(-1)"><i class="fas fa-chevron-left"></i></button>
+                <button class="carousel-btn next-btn" onclick="moveSlide(1)"><i class="fas fa-chevron-right"></i></button>
+                <div class="carousel-counter"><span id="slideCounter">1</span> / ${displayImages.length}</div>
+            ` : '';
+            carouselHtml = `<div class="carousel-container"><img id="mainSlide" src="${displayImages[0]}" class="carousel-img">${navBtns}</div>`;
+        } else {
+            carouselHtml = `<div class="carousel-container" style="background:#eee; color:#ccc;"><i class="fas fa-image fa-3x"></i></div>`;
+        }
+
+        document.getElementById('viewContent').innerHTML = `
+            ${carouselHtml}
+            <h2 class="view-title" style="color:var(--primary-color); margin-bottom:5px;">${p.title}</h2>
+            <div class="view-meta" style="color:var(--text-secondary); border-bottom:1px solid var(--border-color); padding-bottom:10px; margin-bottom:15px; font-size:0.9rem;">
+                <i class="far fa-calendar-alt"></i> ${p.date} &nbsp;|&nbsp; <i class="fas fa-tags"></i> ${p.tags.join(', ')}
+            </div>
+            <div class="view-desc" style="line-height:1.6; white-space: pre-wrap;">${p.descLong || p.descShort}</div>
+        `;
+        document.getElementById('btnDelete').onclick = deleteProject;
+        document.getElementById('btnEdit').onclick = openEditModal;
+        document.getElementById('viewModal').style.display = 'flex';
+    }
+
+    function moveSlide(step) {
+        const p = projects.find(x => x.id === currentViewId);
+        const displayImages = p.images || [p.image];
+        currentSlideIndex += step;
+        if (currentSlideIndex >= displayImages.length) currentSlideIndex = 0;
+        if (currentSlideIndex < 0) currentSlideIndex = displayImages.length - 1;
+        document.getElementById('mainSlide').src = displayImages[currentSlideIndex];
+        document.getElementById('slideCounter').innerText = currentSlideIndex + 1;
+    }
+
+    // --- RENDER ---
+    function renderProjects() {
+        container.innerHTML = '';
+        const search = document.getElementById('searchInput').value.toLowerCase();
+        let filtered = projects.filter(p => p.title.toLowerCase().includes(search) || p.tags.some(t => t.toLowerCase().includes(search)));
+        
+        const sort = document.getElementById('sortSelect').value;
+        filtered.sort((a,b) => {
+            if(sort === 'dateDesc') return new Date(b.date) - new Date(a.date);
+            if(sort === 'dateAsc') return new Date(a.date) - new Date(b.date);
+            return a.title.localeCompare(b.title);
+        });
+
+        filtered.forEach(p => {
+            const card = document.createElement('div');
+            card.className = 'project-card';
+            card.onclick = () => openProject(p.id);
+            let thumb = (p.images && p.images.length > 0) ? p.images[0] : (p.image ? p.image : '');
+            const imgHtml = thumb ? `<img src="${thumb}" class="card-img">` : `<div class="card-img" style="display:flex;justify-content:center;align-items:center;color:#ccc"><i class="fas fa-image fa-2x"></i></div>`;
+            const tagsHtml = p.tags.slice(0,3).map(t=>`<span class="card-tag">${t}</span>`).join('') + (p.tags.length>3 ? `<span class="card-tag">+${p.tags.length-3}</span>`:'');
+
+            card.innerHTML = `${imgHtml}<div class="card-content"><div style="font-weight:bold; font-size:1.1rem;">${p.title}</div><div style="font-size:0.8rem; color:var(--text-secondary);">${p.date}</div><div style="font-size:0.9rem; color:var(--text-secondary); display:-webkit-box; -webkit-line-clamp:3; -webkit-box-orient:vertical; overflow:hidden;">${p.descShort}</div><div class="card-tags">${tagsHtml}</div></div>`;
+            container.appendChild(card);
+        });
+    }
+
+    function renderStats() {
+        const uniqueTags = [...new Set(projects.flatMap(p => p.tags))];
+        document.getElementById('statsBar').innerHTML = `<div class="stat-item"><span>Projets</span><b>${projects.length}</b></div><div class="stat-item"><span>Tags</span><b>${uniqueTags.length}</b></div>`;
+        document.getElementById('filterTags').innerHTML = uniqueTags.map(t => `<span class="tag-chip" onclick="filterTag('${t}')">${t}</span>`).join('');
+    }
+    
+    // --- PDF GENERATION (CORRIGÉ) ---
+    function generatePDF() {
+        const el = document.getElementById('viewContent');
+        const p = projects.find(x => x.id === currentViewId);
+        if(!p) return;
+
+        // 1. Activer le mode PDF (cache le carrousel via CSS)
+        el.classList.add('pdf-export-mode');
+
+        // 2. Créer une grille temporaire avec TOUTES les images
+        const galleryDiv = document.createElement('div');
+        galleryDiv.className = 'pdf-gallery-grid';
+        
+        const images = p.images || (p.image ? [p.image] : []);
+        images.forEach(img => {
+            const i = document.createElement('img');
+            i.src = img;
+            galleryDiv.appendChild(i);
+        });
+
+        // Insérer la grille tout en haut du contenu
+        el.insertBefore(galleryDiv, el.firstChild);
+
+        // 3. Générer le PDF
+        const opt = { margin:10, filename:`${p.title}.pdf`, image:{type:'jpeg',quality:0.98}, html2canvas:{scale:2, useCORS:true}, jsPDF:{unit:'mm', format:'a4'} };
+        
+        html2pdf().set(opt).from(el).save().then(() => {
+            // 4. Nettoyage après génération
+            el.classList.remove('pdf-export-mode');
+            galleryDiv.remove(); // Supprime la grille temporaire
+        });
+    }
+
+    // --- UTILS ---
+    document.getElementById('searchInput').addEventListener('input', renderProjects);
+    document.getElementById('sortSelect').addEventListener('change', renderProjects);
+    document.getElementById('themeToggle').onclick = () => {
+        document.body.classList.toggle('dark-mode');
+        localStorage.setItem('theme', document.body.classList.contains('dark-mode') ? 'dark':'light');
+    };
+    function filterTag(t) { document.getElementById('searchInput').value = t; renderProjects(); }
+    function exportData() {
+        const dataStr = "data:text/json;charset=utf-8," + encodeURIComponent(JSON.stringify(projects));
+        const dl = document.createElement('a'); dl.setAttribute("href", dataStr); dl.setAttribute("download", "portfolio.json"); document.body.appendChild(dl); dl.click(); dl.remove();
+    }
+    function importData(input) {
+        const file = input.files[0];
+        if(!file) return;
+        const r = new FileReader();
+        r.onload = (e) => { try { projects = JSON.parse(e.target.result); saveData(); alert("Import réussi"); } catch(err){alert("Fichier invalide");} };
+        r.readAsText(file);
+    }
+    window.onclick = (e) => { if(e.target.className === 'modal') e.target.style.display='none'; }
+</script>
+</body>
+</html>
